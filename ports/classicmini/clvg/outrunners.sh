@@ -25,7 +25,28 @@ export LD_LIBRARY_PATH=/usr/lib
 export RECOMPLAUNCHER_MODE=bigpicture
 export SDL_GAMECONTROLLERCONFIG="180000004e696e74656e646f20436c00,Nintendo Clovercon,a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b10,dpleft:b11,dpright:b12,dpup:b13,dpdown:b14,platform:Linux,"
 
+cpu_freq_dir=/sys/devices/system/cpu/cpu0/cpufreq
+overclock_flag=/var/lib/hakchi/emulationstation/overclock_auto
+saved_max_freq=
+
+gameClockUp() {
+  local current max
+  [ -f "$overclock_flag" ] || return 0
+  read -r current < "$cpu_freq_dir/scaling_max_freq" || return 0
+  read -r max < "$cpu_freq_dir/cpuinfo_max_freq" || return 0
+  [ "$current" != "$max" ] || return 0
+  printf '%s\n' "$max" > "$cpu_freq_dir/scaling_max_freq" && saved_max_freq=$current
+}
+
+gameClockRestore() {
+  [ -z "$saved_max_freq" ] || printf '%s\n' "$saved_max_freq" > "$cpu_freq_dir/scaling_max_freq"
+  saved_max_freq=
+}
+
 [ -n "${ES_GAME:-}" ] || uistop
+
+trap gameClockRestore EXIT
+gameClockUp
 
 ./OutRunners --game "$rom" &
 game_pid=$!
@@ -38,5 +59,7 @@ if [ -x /bin/retroarch_watchdog ]; then
 fi
 
 wait "$game_pid"
+
+gameClockRestore
 
 [ -n "${ES_GAME:-}" ] || uistart

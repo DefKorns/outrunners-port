@@ -679,38 +679,57 @@ static void count_fps(void)
 }
 
 /* The frames a second at the top right of the picture 'shown', its letters the game's pixels, with a shadow */
+#define FPS_TEXT_LETTERS 7    /* "999 FPS" */
+#define FPS_TEXT_WIDTH   (4 * FPS_TEXT_LETTERS)
+#define FPS_TEXT_HEIGHT  6
+
 static void draw_fps(const SDL_Rect *shown)
 {
-	SDL_FRect cells[2][14 * 15];
-	int count = 0;
-	char text[16];
+	static SDL_Texture *letters;
+	static int drawn_fps = -1;
+	static int length;
 	const int pixel = SDL_max(1, shown->h / S32_VIDEO_HEIGHT);
-	int x;
+	SDL_Rect place;
+	SDL_FRect target;
 
 	if (!console_window_settings.fps || fps_counted < 0)
 		return;
-	snprintf(text, sizeof(text), "%d FPS", SDL_min(fps_counted, 999));
-	x = shown->x + shown->w - (4 * (int)strlen(text) + 3) * pixel;
-	for (const char *letter = text; *letter; letter++, x += 4 * pixel)
+	if (!letters)
 	{
-		const uint8_t *rows = fps_glyphs[strchr(FPS_GLYPHS, *letter) - FPS_GLYPHS];
-
-		for (int row = 0; row < 5; row++)
-			for (int column = 0; column < 3; column++)
-				if (rows[row] & (4 >> column))
-				{
-					cells[1][count] = (SDL_FRect){ (float)(x + column * pixel), (float)(shown->y + (4 + row) * pixel),
-						(float)pixel, (float)pixel };
-					cells[0][count] = cells[1][count];
-					cells[0][count].x += pixel;
-					cells[0][count].y += pixel;
-					count++;
-				}
+		letters = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, FPS_TEXT_WIDTH,
+			FPS_TEXT_HEIGHT);
+		if (!letters)
+			return;
+		SDL_SetTextureScaleMode(letters, SDL_SCALEMODE_NEAREST);
+		SDL_SetTextureBlendMode(letters, SDL_BLENDMODE_BLEND);
 	}
-	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-	SDL_RenderFillRects(renderer, cells[0], count);
-	SDL_SetRenderDrawColor(renderer, 255, 224, 0, 255);
-	SDL_RenderFillRects(renderer, cells[1], count);
+	if (fps_counted != drawn_fps)
+	{
+		uint32_t cells[FPS_TEXT_HEIGHT][FPS_TEXT_WIDTH] = { { 0 } };
+		char text[16];
+		int x = 0;
+
+		snprintf(text, sizeof(text), "%d FPS", SDL_min(fps_counted, 999));
+		length = (int)strlen(text);
+		for (int layer = 0; layer < 2; layer++)
+			for (const char *letter = text; *letter; letter++)
+			{
+				const uint8_t *rows = fps_glyphs[strchr(FPS_GLYPHS, *letter) - FPS_GLYPHS];
+
+				x = 4 * (int)(letter - text);
+				for (int row = 0; row < 5; row++)
+					for (int column = 0; column < 3; column++)
+						if (rows[row] & (4 >> column))
+							cells[row + (layer == 0)][x + column + (layer == 0)] = layer == 0 ? 0xFF000000u : 0xFFFFE000u;
+			}
+		SDL_UpdateTexture(letters, NULL, cells, FPS_TEXT_WIDTH * (int)sizeof(uint32_t));
+		drawn_fps = fps_counted;
+	}
+	place = (SDL_Rect){ shown->x + shown->w - (4 * length + 3) * pixel, shown->y + 4 * pixel, 4 * length * pixel,
+		FPS_TEXT_HEIGHT * pixel };
+	SDL_FRect part = { 0.0f, 0.0f, (float)(4 * length), (float)FPS_TEXT_HEIGHT };
+
+	SDL_RenderTexture(renderer, letters, &part, float_rect(&place, &target));
 }
 #endif
 
