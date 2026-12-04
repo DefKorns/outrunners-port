@@ -18,6 +18,12 @@
 typedef enum { SDL_CONTROLLER_TYPE_UNKNOWN = 0, SDL_CONTROLLER_TYPE_XBOX360, SDL_CONTROLLER_TYPE_XBOXONE,
 	SDL_CONTROLLER_TYPE_PS3, SDL_CONTROLLER_TYPE_PS4, SDL_CONTROLLER_TYPE_PS5 } SDL_GameControllerType;
 typedef enum { SDL_ScaleModeNearest, SDL_ScaleModeLinear, SDL_ScaleModeBest } SDL_ScaleMode;
+#if !SDL_VERSION_ATLEAST(2, 0, 10)
+typedef struct SDL_FPoint { float x; float y; } SDL_FPoint;
+typedef struct SDL_FRect { float x; float y; float w; float h; } SDL_FRect;
+#endif
+typedef struct SDL_AudioStream SDL_AudioStream;
+static inline int SDL_GameControllerNumMappings(void) { return 0; }
 static inline SDL_GameControllerType SDL_GameControllerGetType(SDL_GameController *c) { (void)c; return SDL_CONTROLLER_TYPE_UNKNOWN; }
 static inline int SDL_GameControllerRumble(SDL_GameController *c, Uint16 l, Uint16 h, Uint32 ms) { (void)c; (void)l; (void)h; (void)ms; return -1; }
 static inline int SDL_SetTextureScaleMode(SDL_Texture *t, SDL_ScaleMode m) { (void)t; (void)m; return -1; }
