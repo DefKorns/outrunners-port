@@ -1,7 +1,7 @@
 #!/bin/sh
 # Name:        make_clvg.sh
-# Description: makes build/OutRunners.clvg, the game for Hakchi: the executable, the launcher, the cover and the
-#              pictures it reads. No game data: the player puts orunners.zip in the game's folder in Hakchi
+# Description: makes build/OutRunners.clvg, the game for Hakchi: the executable, the launcher,
+#              the cover and the pictures it reads. No game data: the player puts orunners.zip in the game's folder
 # Version:     0.1.0
 # Created:     21-11-2026
 # Author:      DefKorns

@@ -1,9 +1,9 @@
 /**
  *    Name:        console.h
  *    Description: what the console build tells the port
- *    Version:     0.1.6
+ *    Version:     0.1.7
  *    Created:     29-10-2026
- *    Modified:    19-11-2026
+ *    Modified:    24-11-2026
  *    Author:      Sebastian Toyos
  */
 #ifndef ORUNNERS_CONSOLE_H
@@ -61,10 +61,18 @@ void console_restart_game(void);
    choice): the touch controls' gear buttons are shown then alone */
 bool console_manual_gears(int player);
 
-/* The radio's << and >> of player 'player''s seat, held this frame, before they go to the board: Jingle Bell,
-   the radio's hidden song, which the game plays for both pressed together (a game controller's pad cannot), is
-   reached with >> past Last Wave and with << before Magical Sound Shower (the other one pressed with it) */
-void console_radio_buttons(int player, bool *previous, bool *next);
+/* True while player 'player''s seat (0 the left) races with its car's tyres sliding past their grip (car skidding,
+   which player_car_drive sets with the tyres' noise and smoke): STEERING's TYRE SLIP then (issue 48) */
+bool console_tyres_sliding(int player);
+
+/* The radio's MUSIC, << and >> of player 'player''s seat, held this frame, before they go to the board. MUSIC is
+   the cabinet's, from the car's song to the station and back to it (SOUND's MUSIC BUTTON: ARCADE, issue 61), or
+   goes round it all (ALL SONGS, Sebas's: one button for the songs, as the space bar is): on a song it is >>, on the
+   last one the game's own (the station, the DJ), and on the station the game's own too, back to the first song.
+   Jingle Bell, the radio's hidden song, which the game plays for both << and >> pressed together (a game
+   controller's pad cannot), is reached with >> past Last Wave and with << before Magical Sound Shower (the other
+   one pressed with it) */
+void console_radio_buttons(int player, bool *music, bool *previous, bool *next);
 
 /* 2 PLAYERS in the title's menu where the build has none (a phone's): the port offers it each frame where it
    can show both players (a tablet's screen, the two facing each other) */
@@ -114,12 +122,13 @@ enum
 };
 #define CONTROL_PLAYERS 2
 
-/* OPTIONS > CONTROLS on screen: where, in the left screen's pixels, the pictures of 'control''s keys and
-   button go (their top left; false when the page is not shown): the first key's there, the second's and the
-   game controller button's that many pixels to the right */
+/* OPTIONS > CONTROLS on screen: where, in the left screen's pixels (WIDE's side counted), the pictures of
+   'control''s keys and buttons go (their top left; false when the page is not shown): the first key's there,
+   the second's and the game controller buttons' that many pixels to the right, a step each */
 bool console_controls_place(int control, int *x, int *y);
-#define CONSOLE_CONTROLS_SECOND_X   36     /* (room for a key two tiles wide, Enter or Space) */
-#define CONSOLE_CONTROLS_BUTTON_X   76
+#define CONSOLE_CONTROLS_SECOND_X    36    /* (room for a key two tiles wide, Enter or Space) */
+#define CONSOLE_CONTROLS_BUTTON_X    76
+#define CONSOLE_CONTROLS_BUTTON_STEP 20    /* (three in the column's 144) */
 
 /* The player whose controls CONTROLS shows (0, 1) */
 int console_controls_player(void);
@@ -198,13 +207,14 @@ enum
 #define WHEEL_ROTATIONS     7
 extern const int console_wheel_rotations[WHEEL_ROTATIONS];    /* WHEEL_ROTATION_GAME up to 1080 */
 
-/* OPTIONS > STEERING's CENTRING and VIBRATION (ports/sdl2/forces.c): the spring that brings a racing wheel
+/* OPTIONS > STEERING's CENTRING and VIBRATION (ports/sdl/forces.c): the spring that brings a racing wheel
    with force feedback back to the centre, as the cabinet's did (a computer's), and how hard a wheel shakes or
    a game controller rumbles while the cabinet's wheel motor runs (in a crash, off the road); in percent of
    the device's strongest, in steps of FORCE_STEP, 0 none */
 #define FORCE_STEP          10
 #define CENTRING_NORMAL     50
 #define VIBRATION_NORMAL    50
+#define TYRE_SLIP_NORMAL    20    /* (STEERING's TYRE SLIP, issue 48: a light shake, under the crashes') */
 
 typedef struct
 {
@@ -215,6 +225,11 @@ typedef struct
 	bool vsync;            /* VIDEO's VSYNC: each frame shown at the screen's refresh (a computer's) */
 	bool vertical;         /* 2 PLAYERS: one screen over the other (false: side by side) */
 	int volume;            /* 0-10: 5 is the game's own */
+	int music_volume;      /* SOUND's MUSIC, EFFECTS and VOICE (issue 57): 0-10, 5 the game's own */
+	int effects_volume;
+	int voice_volume;
+	bool all_songs;        /* SOUND's MUSIC BUTTON: ALL SONGS, the radio's MUSIC goes round the songs and the station
+	                          (console_radio_buttons); false, ARCADE: the cabinet's, the car's song and the station */
 	char name[CONSOLE_NAME_LENGTH + 1];    /* the player's, as the network's rooms show it */
 	bool both_radios;      /* OPTIONS > 2P MUSIC: the right seat's radio heard too, as the cabinets' (false: the left one's alone) */
 	bool fps;              /* OPTIONS > FPS: the frames a second at the picture's top right, and in a window's title */
@@ -224,15 +239,34 @@ typedef struct
 	int steering_speed;    /* STEERING: the keys' and pads', STEERING_LEVELS or STEERING_SPEED_INSTANT */
 	int centring;          /* STEERING: a racing wheel's spring, percent (FORCE_STEP) */
 	int vibration;         /* STEERING: the wheel motor's shake or rumble, percent (FORCE_STEP) */
+	int tyre_slip;         /* STEERING: the shake or rumble while the tyres slide past their grip, percent (FORCE_STEP),
+	                          and a racing wheel's spring eased then (0: neither; issue 48) */
 	bool phone_vibration;  /* STEERING (Android's): the phone itself vibrates too, for its touch controls */
 	bool changed;
 } console_window;
 
 extern console_window console_window_settings;
 
+/* OPTIONS > SOUND's MUSIC, EFFECTS and VOICE (issue 57, sound_mix.c): a MultiPCM sample's category by its address as
+   the chip has it (for sound_chips_set_categories), and the gains the settings give the sound chips now (for
+   sound_chips_set_gains: 'pcm' of MULTIPCM_CATEGORIES); 5 each, the board's sound to the bit */
+uint8_t console_sample_category(uint32_t address);
+void console_sound_gains(double *fm, int32_t *pcm);
+
 /* WIDE draws the frames wider (s32_video_set_wide_side): the columns more at each side, or 0 (WIDE off, or
    2 PLAYERS, whose screens are both the board's) */
 int console_wide_side(void);
+
+/* The picture the window shows of a screen with WIDE 'wide' (WIDE_*), in the game's pixels: the board's 320 with
+   WIDE_OFF, and 16:10's and 16:9's a little less than their frames (the screen's shape at 224 rows: 358 of 384, 398
+   of 416), 20:9's and 21:9's whole; and the columns of it at each side of the board's 320, for what is put against
+   the picture's edge (the version in OPTIONS: issues 21 and 62), 0 where console_wide_side is */
+int console_wide_shown_width(int wide);
+int console_wide_shown_side(void);
+
+/* Each frame, before VBLANK's sprites and the frame: WIDE's side for the video (s32_video_set_wide_side) and for
+   the game's edges (screen_more_left and screen_more_right, support.h's SCREEN_MORE_LEFT and SCREEN_MORE_RIGHT) */
+void console_set_sides(void);
 
 /* WIDE AUTO: the port says which WIDE the screen's shape asks for (WIDE_OFF till it does), and the one in effect
    is that one with AUTO, else the setting (what draws and sizes the picture reads this, not the setting) */
