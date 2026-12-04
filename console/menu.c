@@ -574,7 +574,13 @@ static void video_frame(uint32_t pressed)
 				window->changed = true;
 				break;
 			case VIDEO_PIXELS:
-				window->pixels = step(window->pixels, by ? by : 1, 0, PIXELS_KINDS - 1);
+				do
+					window->pixels = step(window->pixels, by ? by : 1, 0, PIXELS_KINDS - 1);
+#ifdef ORUNNERS_PIXELS_ONE_PASS
+				while (window->pixels == PIXELS_SMOOTH || window->pixels == PIXELS_CRT);    /* (those draw twice) */
+#else
+				while (false);
+#endif
 				window->changed = true;
 				break;
 			case VIDEO_WIDE:

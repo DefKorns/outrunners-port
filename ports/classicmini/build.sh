@@ -17,4 +17,4 @@ gcc13_image=${GCC13_IMAGE:-ghcr.io/defkorns/classicmini-gcc13:gcc13}
 mkdir -p "$root/build/classicmini-sdl/include" "$root/build/classicmini-sdl/lib"
 docker run --rm -v "$root/build/classicmini-sdl:/out" "$es_image" \
   sh -c 'cp -r /usr/include/SDL2 /out/include/ && cp -L /usr/lib/arm-linux-gnueabihf/libSDL2.so /out/lib/libSDL2.so'
-docker run --rm -v "$root:/w" -w /w "$gcc13_image" sh ports/classicmini/container_build.sh
+docker run --rm -e FRAMESKIP="${FRAMESKIP:-2}" -v "$root:/w" -w /w "$gcc13_image" sh ports/classicmini/container_build.sh

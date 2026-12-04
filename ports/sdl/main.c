@@ -811,6 +811,7 @@ static void present(SDL_Rect source)
 	console_side_map_wanted(map_room_there);    /* (and between them the route map, from the game's next frame) */
 #endif
 	SDL_SetTextureScaleMode(texture, kind == 2 ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);    /* (draw_fps leaves the letters' yellow) */
 	SDL_RenderClear(renderer);
 	if (kind == 1 || kind == 3)
 	{
@@ -1298,7 +1299,11 @@ static void load_window_settings(void)
 		else if (sscanf(line, "pixels=%31s", text) == 1)
 		{
 			for (int kind = 0; kind < PIXELS_KINDS; kind++)
+#ifdef ORUNNERS_PIXELS_ONE_PASS
+				if (strcmp(text, pixel_names[kind]) == 0 && kind != PIXELS_SMOOTH && kind != PIXELS_CRT)
+#else
 				if (strcmp(text, pixel_names[kind]) == 0)
+#endif
 					settings->pixels = kind;
 		}
 		else if (sscanf(line, "two_players=%31s", text) == 1)
@@ -2788,7 +2793,7 @@ int main(int argc, char **argv)
 	SDL_AddEventWatch(ios_app_events, NULL);    /* (the background, as it comes: nothing drawn there) */
 	SDL_DisableScreenSaver();                   /* (no dimming nor locking while a game controller plays) */
 #endif
-#ifdef ORUNNERS_HANDHELD
+#if defined(ORUNNERS_HANDHELD) || defined(ORUNNERS_PACING)
 	log_device();
 #if defined(__SWITCH__)
 	pace_asked(SWITCH_FOLDER);
@@ -2812,7 +2817,7 @@ int main(int argc, char **argv)
 			video_hashes_path = argv[++index];
 		else if (strcmp(argv[index], "--sound-hashes") == 0 && index + 1 < argc)
 			sound_hashes_path = argv[++index];
-#ifdef ORUNNERS_HANDHELD
+#if defined(ORUNNERS_HANDHELD) || defined(ORUNNERS_PACING)
 		else if (strcmp(argv[index], "--pace") == 0)
 			pace_logged = true;
 #endif

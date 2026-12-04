@@ -11,5 +11,5 @@ set -eu
 apt-get update -qq > /dev/null
 apt-get install -y -qq cmake ninja-build > /dev/null
 cmake -S . -B build/classicmini -G Ninja -DCMAKE_TOOLCHAIN_FILE=ports/classicmini/gcc13_armv7.cmake \
-  -DCMAKE_BUILD_TYPE=Release -DORUNNERS_CLASSICMINI=ON -DORUNNERS_REFERENCE_TOOLS=OFF
+  -DCMAKE_BUILD_TYPE=Release -DORUNNERS_CLASSICMINI=ON -DORUNNERS_CLASSICMINI_FRAMESKIP=${FRAMESKIP:-2} -DORUNNERS_REFERENCE_TOOLS=OFF
 cmake --build build/classicmini --target outrunners

@@ -18,13 +18,19 @@
 # frame past its time is not drawn (ORUNNERS_PACING, the R36S's ORUNNERS_FRAMESKIP), as the console's four
 # Cortex-A7 cores take about 20 ms to draw one. launcher: ports/classicmini/clvg, a game for Hakchi.
 
+target_compile_definitions(orunners_game_console PUBLIC ORUNNERS_PIXELS_ONE_PASS)
+
 set(ORUNNERS_CLASSICMINI_SDL_DIR ${CMAKE_SOURCE_DIR}/build/classicmini-sdl CACHE PATH
 	"SDL 2.0.4's headers and its libSDL2.so, from the toolchain image (ports/classicmini/build.sh)")
 
 add_executable(outrunners ports/sdl/main.c ports/sdl/forces.c ports/sdl/controls.c ports/sdl/wheel_setup.c
 	ports/sdl/wheel_extras.c ports/sdl/first_run.c ports/sdl/letters.c)
 target_include_directories(outrunners PRIVATE ${ORUNNERS_CLASSICMINI_SDL_DIR}/include/SDL2)
-target_compile_definitions(outrunners PRIVATE ORUNNERS_SDL2_LAYER ORUNNERS_PACING ORUNNERS_FRAMESKIP=2)
+set(ORUNNERS_CLASSICMINI_FRAMESKIP 2 CACHE STRING "Frames in a row the game may leave undrawn behind its pace (0: none)")
+target_compile_definitions(outrunners PRIVATE ORUNNERS_SDL2_LAYER ORUNNERS_PACING)
+if(ORUNNERS_CLASSICMINI_FRAMESKIP GREATER 0)
+	target_compile_definitions(outrunners PRIVATE ORUNNERS_FRAMESKIP=${ORUNNERS_CLASSICMINI_FRAMESKIP})
+endif()
 target_compile_options(outrunners PRIVATE
 	$<$<COMPILE_LANGUAGE:C>:-include${CMAKE_SOURCE_DIR}/ports/classicmini/sdl2/sdl_compat.h>
 	$<$<COMPILE_LANGUAGE:C>:-include${CMAKE_SOURCE_DIR}/ports/classicmini/sdl2/sdl3_names.h>)
